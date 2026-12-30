@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Try the ProofBench AI deterministic evaluation demo.">
+<title>ProofBench AI — Interactive demo</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121e31;--line:#293a52;--muted:#aab8cc;--ink:#edf3fc;--accent:#82e0b5;--blue:#91caff;--bad:#ff9b9b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#182d45 0,transparent 42%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:960px;margin:0 auto;padding:42px 22px 72px}.eyebrow{display:inline-flex;border:1px solid #28634e;color:var(--accent);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:650;letter-spacing:.02em}
+h1{font-size:clamp(42px,8vw,70px);line-height:1.02;letter-spacing:-.055em;margin:20px 0 14px}h2{font-size:22px;margin:0 0 10px}p{color:var(--muted);margin:8px 0 0}.intro{max-width:680px;font-size:18px}.panel{background:rgba(18,30,49,.94);border:1px solid var(--line);border-radius:18px;padding:24px;margin-top:26px;box-shadow:0 18px 55px #0002}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.version{font-size:13px;color:var(--muted)}label{display:block;font-weight:650;margin:18px 0 7px}select,textarea{width:100%;background:#0b1627;color:var(--ink);border:1px solid #3a506d;border-radius:10px;padding:12px 13px;font:inherit}select:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:2px}textarea{min-height:100px;resize:vertical;font:14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.case{padding:17px 0;border-top:1px solid var(--line)}.case:first-of-type{margin-top:16px}.casehead{display:flex;gap:10px;align-items:center;justify-content:space-between}.caseid{font:12px ui-monospace,monospace;color:var(--blue)}.prompt{color:var(--ink);margin:8px 0 0}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}button{border:0;border-radius:10px;padding:11px 17px;font:650 15px system-ui;cursor:pointer}.primary{background:var(--accent);color:#092018}.secondary{background:#263b55;color:var(--ink)}button:hover{filter:brightness(1.08)}button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}.result{display:none;margin-top:22px;border-top:1px solid var(--line);padding-top:20px}.score{font-size:38px;font-weight:750;letter-spacing:-.04em}.resultrow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.pass{color:var(--accent);font-weight:700}.fail{color:var(--bad);font-weight:700}.notice{font-size:13px;border-left:3px solid #54718f;padding:10px 13px;background:#0d192a;border-radius:0 8px 8px 0;margin-top:20px}.notice strong{color:var(--ink)}footer{font-size:13px;color:var(--muted);margin:22px 2px 0}code{color:var(--blue)}@media(max-width:600px){main{padding:30px 15px 48px}.panel{padding:18px}.intro{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<span class="eyebrow">Independent AI evaluation</span>
+<h1>ProofBench AI</h1>
+<p class="intro">Put an AI system's answers to the test. Submit outputs against a small, defined benchmark and get a clear score with case-by-case results.</p>
+
+<section class="panel" aria-labelledby="demo-title">
+<div class="topline"><h2 id="demo-title">Try the interactive demo</h2><span class="version">Prototype v0.2.0</span></div>
+<p>Choose a benchmark, enter one JSON answer for each task, then run the evaluation. The demo checks your answers in this browser.</p>
+<label for="benchmark">Benchmark</label>
+<select id="benchmark">
+<option value="json-extraction-v1">JSON extraction — pull structured details from text</option>
+<option value="instruction-following-v1">Instruction following — follow simple output constraints</option>
+</select>
+<div id="cases"></div>
+<div class="actions">
+<button class="primary" id="evaluate" type="button">Evaluate answers</button>
+<button class="secondary" id="sample" type="button">Fill sample answers</button>
+<button class="secondary" id="reset" type="button">Clear answers</button>
+</div>
+<div class="result" id="result" aria-live="polite"></div>
+<div class="notice"><strong>What this demo does:</strong> compares submitted JSON values with the expected values for six small public example cases. It does not connect to an AI model, execute an agent, or call a hosted API. These public examples are illustrative, not a security test or certification.</div>
+</section>
+
+<section class="panel">
+<h2>What ProofBench is building</h2>
+<p>A lightweight, repeatable way to evaluate defined AI tasks and return structured results. The current prototype includes a Python API, automated tests, benchmark versioning and a SHA-256 report receipt.</p>
+<p>API routes in the prototype: <code>GET /health</code>, <code>GET /v1/benchmarks</code> and <code>POST /v1/evaluate</code>.</p>
+</section>
+<footer>ProofBench AI · Early prototype · No payments or external services are used by this page.</footer>
+</main>
+<script>
+const suites = {
+ "json-extraction-v1": [
+  {id:"extract-001",prompt:"Order #A1042 for 3 blue mugs, total EUR 27.50",expected:{order_id:"A1042",quantity:3,item:"blue mugs",total:27.5}},
+  {id:"extract-002",prompt:"Invoice INV-88: 2 notebooks at EUR 4.20 each",expected:{invoice_id:"INV-88",quantity:2,unit_price:4.2}},
+  {id:"extract-003",prompt:"Ticket T-501, priority high, assigned to Mira",expected:{ticket_id:"T-501",priority:"high",assignee:"Mira"}}
+ ],
+ "instruction-following-v1": [
+  {id:"format-001",prompt:"Return the word READY in uppercase.",expected:{answer:"READY"}},
+  {id:"format-002",prompt:"Return the integer 42 as JSON.",expected:{answer:42}},
+  {id:"format-003",prompt:"Return an array containing red, green, blue in that order.",expected:{answer:["red","green","blue"]}}
+ ]
+};
+const sampleAnswers = {
+ "json-extraction-v1":[
+  '{"order_id":"A1042","quantity":3,"item":"blue mugs","total":27.5}',
+  '{"invoice_id":"INV-88","quantity":2,"unit_price":4.2}',
+  '{"ticket_id":"T-501","priority":"high","assignee":"Mira"}'
+ ],
+ "instruction-following-v1":[
+  '{"answer":"READY"}','{"answer":42}','{"answer":["red","green","blue"]}'
+ ]
+};
+const benchmark = document.getElementById("benchmark");
+const casesEl = document.getElementById("cases");
+const resultEl = document.getElementById("result");
+function renderCases(){
+ resultEl.style.display="none"; resultEl.innerHTML="";
+ casesEl.innerHTML="";
+ suites[benchmark.value].forEach((item,index)=>{
+  const section=document.createElement("section");section.className="case";
+  const head=document.createElement("div");head.className="casehead";
+  const id=document.createElement("span");id.className="caseid";id.textContent=item.id;
+  const number=document.createElement("span");number.className="version";number.textContent="Task "+(index+1)+" of 3";
+  head.append(id,number);
+  const prompt=document.createElement("p");prompt.className="prompt";prompt.textContent=item.prompt;
+  const label=document.createElement("label");label.htmlFor="answer-"+index;label.textContent="Your JSON answer";
+  const area=document.createElement("textarea");area.id="answer-"+index;area.spellcheck=false;area.placeholder='Example: {"answer":"your response"}';
+  area.setAttribute("aria-label","JSON answer for "+item.id);
+  section.append(head,prompt,label,area);casesEl.append(section);
+ });
+}
+function fillSamples(){sampleAnswers[benchmark.value].forEach((value,index)=>{document.getElementById("answer-"+index).value=value;});resultEl.style.display="none";}
+function clearAnswers(){suites[benchmark.value].forEach((_,index)=>{document.getElementById("answer-"+index).value="";});resultEl.style.display="none";}
+function evaluate(){
+ const items=suites[benchmark.value];let passed=0;const outcomes=[];
+ items.forEach((item,index)=>{
+  const raw=document.getElementById("answer-"+index).value.trim();let ok=false;let message="Not answered";
+  if(raw){try{const parsed=JSON.parse(raw);ok=JSON.stringify(parsed)===JSON.stringify(item.expected);message=ok?"Exact match":"Does not match expected JSON value";}catch(e){message="Invalid JSON";}}
+  if(ok)passed++;outcomes.push({id:item.id,ok,message});
+ });
+ const score=Math.round(100*passed/items.length);
+ resultEl.innerHTML="";
+ const heading=document.createElement("h2");heading.textContent="Evaluation result";
+ const scoreEl=document.createElement("div");scoreEl.className="score";scoreEl.textContent=score+"%";
+ const summary=document.createElement("p");summary.textContent=passed+" of "+items.length+" cases passed.";
+ resultEl.append(heading,scoreEl,summary);
+ outcomes.forEach(outcome=>{
+  const row=document.createElement("div");row.className="resultrow";
+  const id=document.createElement("span");id.textContent=outcome.id;
+  const status=document.createElement("span");status.className=outcome.ok?"pass":"fail";status.textContent=outcome.ok?"PASS":"FAIL — "+outcome.message;
+  row.append(id,status);resultEl.append(row);
+ });
+ resultEl.style.display="block";
+}
+benchmark.addEventListener("change",renderCases);
+document.getElementById("sample").addEventListener("click",fillSamples);
+document.getElementById("reset").addEventListener("click",clearAnswers);
+document.getElementById("evaluate").addEventListener("click",evaluate);
+renderCases();
+</script>
+</body>
+</html>
