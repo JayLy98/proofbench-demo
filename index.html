@@ -20,13 +20,15 @@ h1{font-size:clamp(42px,8vw,70px);line-height:1.02;letter-spacing:-.055em;margin
 <p class="intro">Put an AI system's answers to the test. Submit outputs against a small, defined benchmark and get a clear score with case-by-case results.</p>
 
 <section class="panel" aria-labelledby="demo-title">
-<div class="topline"><h2 id="demo-title">Try the interactive demo</h2><span class="version">Prototype v0.2.0</span></div>
+<div class="topline"><h2 id="demo-title">Try the interactive demo</h2><span class="version">Prototype v0.3.0</span></div>
 <p>Choose a benchmark, enter one JSON answer for each task, then run the evaluation. The demo checks your answers in this browser.</p>
 <label for="benchmark">Benchmark</label>
 <select id="benchmark">
 <option value="json-extraction-v1">JSON extraction — pull structured details from text</option>
 <option value="instruction-following-v1">Instruction following — follow simple output constraints</option>
 </select>
+<label for="scoring">Scoring method</label>
+<select id="scoring"><option value="partial">Partial credit — score individual fields</option><option value="strict">Strict — exact case matches only</option></select>
 <div id="cases"></div>
 <div class="actions">
 <button class="primary" id="evaluate" type="button">Evaluate answers</button>
@@ -34,7 +36,7 @@ h1{font-size:clamp(42px,8vw,70px);line-height:1.02;letter-spacing:-.055em;margin
 <button class="secondary" id="reset" type="button">Clear answers</button>
 </div>
 <div class="result" id="result" aria-live="polite"></div>
-<div class="notice"><strong>What this demo does:</strong> compares submitted JSON values with the expected values for six small public example cases. It does not connect to an AI model, execute an agent, or call a hosted API. These public examples are illustrative, not a security test or certification.</div>
+<div class="notice"><strong>What this demo does:</strong> compares submitted JSON values with six small public example cases using strict exact-match or top-level field-level partial scoring. It does not connect to an AI model, execute an agent, or call a hosted API. Partial scoring treats nested objects and arrays as single fields. These public examples are illustrative, not a security test or certification.</div>
 </section>
 
 <section class="panel">
@@ -89,27 +91,29 @@ function renderCases(){
 function fillSamples(){sampleAnswers[benchmark.value].forEach((value,index)=>{document.getElementById("answer-"+index).value=value;});resultEl.style.display="none";}
 function clearAnswers(){suites[benchmark.value].forEach((_,index)=>{document.getElementById("answer-"+index).value="";});resultEl.style.display="none";}
 function evaluate(){
- const items=suites[benchmark.value];let passed=0;const outcomes=[];
+ const items=suites[benchmark.value];const mode=document.getElementById("scoring").value;let passed=0;let correctFields=0;let totalFields=0;const outcomes=[];
  items.forEach((item,index)=>{
   const raw=document.getElementById("answer-"+index).value.trim();let ok=false;let message="Not answered";
   if(raw){try{const parsed=JSON.parse(raw);ok=JSON.stringify(parsed)===JSON.stringify(item.expected);message=ok?"Exact match":"Does not match expected JSON value";}catch(e){message="Invalid JSON";}}
-  if(ok)passed++;outcomes.push({id:item.id,ok,message});
+  const expectedKeys=Object.keys(item.expected);const correct=raw?(()=>{try{const parsed=JSON.parse(raw);return expectedKeys.filter(key=>Object.prototype.hasOwnProperty.call(parsed,key)&&JSON.stringify(parsed[key])===JSON.stringify(item.expected[key])).length;}catch(e){return 0;}})():0;
+  correctFields+=correct;totalFields+=expectedKeys.length;if(ok)passed++;outcomes.push({id:item.id,ok,message,correct,total:expectedKeys.length});
  });
- const score=Math.round(100*passed/items.length);
+ const score=mode==="partial"?Math.round(100*correctFields/totalFields):Math.round(100*passed/items.length);
  resultEl.innerHTML="";
  const heading=document.createElement("h2");heading.textContent="Evaluation result";
  const scoreEl=document.createElement("div");scoreEl.className="score";scoreEl.textContent=score+"%";
- const summary=document.createElement("p");summary.textContent=passed+" of "+items.length+" cases passed.";
+ const summary=document.createElement("p");summary.textContent=mode==="partial"?correctFields+" of "+totalFields+" expected fields correct · "+passed+" fully correct cases.":passed+" of "+items.length+" cases passed.";
  resultEl.append(heading,scoreEl,summary);
  outcomes.forEach(outcome=>{
   const row=document.createElement("div");row.className="resultrow";
   const id=document.createElement("span");id.textContent=outcome.id;
-  const status=document.createElement("span");status.className=outcome.ok?"pass":"fail";status.textContent=outcome.ok?"PASS":"FAIL — "+outcome.message;
+  const status=document.createElement("span");status.className=outcome.ok?"pass":"fail";status.textContent=mode==="partial"?outcome.correct+"/"+outcome.total+" fields correct"+(outcome.ok?" · exact match":""):outcome.ok?"PASS":"FAIL — "+outcome.message;
   row.append(id,status);resultEl.append(row);
  });
  resultEl.style.display="block";
 }
 benchmark.addEventListener("change",renderCases);
+document.getElementById("scoring").addEventListener("change",()=>{resultEl.style.display="none";});
 document.getElementById("sample").addEventListener("click",fillSamples);
 document.getElementById("reset").addEventListener("click",clearAnswers);
 document.getElementById("evaluate").addEventListener("click",evaluate);
