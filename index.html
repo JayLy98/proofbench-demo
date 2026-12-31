@@ -27,6 +27,7 @@ h1{font-size:clamp(42px,8vw,70px);line-height:1.02;letter-spacing:-.055em;margin
 <option value="json-extraction-v1">JSON extraction — pull structured details from text</option>
 <option value="instruction-following-v1">Instruction following — follow simple output constraints</option>
 <option value="data-validation-v1">Data validation — apply simple rules and calculations</option>
+<option value="multi-step-planning-v1">Multi-step planning — sequence tasks and respect constraints</option>
 </select>
 <label for="scoring">Scoring method</label>
 <select id="scoring"><option value="partial">Partial credit — score individual fields</option><option value="strict">Strict — exact case matches only</option></select>
@@ -37,7 +38,7 @@ h1{font-size:clamp(42px,8vw,70px);line-height:1.02;letter-spacing:-.055em;margin
 <button class="secondary" id="reset" type="button">Clear answers</button>
 </div>
 <div class="result" id="result" aria-live="polite"></div>
-<div class="notice"><strong>What this demo does:</strong> compares submitted JSON values with nine small public example cases using strict exact-match or field-by-field partial scoring. It does not connect to an AI model, execute an agent, or call a hosted API. Partial scoring treats nested objects and arrays as single fields. These public examples are illustrative, not a security test or certification.</div>
+<div class="notice"><strong>What this demo does:</strong> compares submitted JSON values with twelve small public example cases using strict exact-match or field-by-field partial scoring. It does not connect to an AI model, execute an agent, or call a hosted API. Partial scoring treats nested objects and arrays as single fields. These public examples are illustrative, not a security test or certification.</div>
 </section>
 
 <section class="panel">
@@ -59,6 +60,12 @@ const suites = {
   {id:"validate-002",prompt:"A meeting is requested for 45 minutes starting at 14:30. Return its finish time and duration.",expected:{start:"14:30",end:"15:15",duration_minutes:45}},
   {id:"validate-003",prompt:"A receipt lists 2 items at EUR 8.50 each and 1 item at EUR 3.00. Return item count and total.",expected:{item_count:3,subtotal:20.0}}
  ],
+ ,
+ "multi-step-planning-v1": [
+  {id:"plan-001",prompt:"Plan a report workflow. Gather data takes 2 hours and must happen first. Analyse data takes 3 hours and depends on gathering. Write report takes 2 hours and depends on analysis. Work starts at 09:00. Return the task order and finish time.",expected:{task_order:["gather_data","analyse_data","write_report"],start_time:"09:00",finish_time:"16:00",all_dependencies_respected:true}},
+  {id:"plan-002",prompt:"A delivery must be dispatched by 15:00. Packing takes 90 minutes and must finish before dispatch. Quality check takes 30 minutes and must happen after packing but before dispatch. Work starts at 12:00. Return the task order, finish time and whether the deadline is met.",expected:{task_order:["packing","quality_check","dispatch"],finish_time:"14:00",deadline_met:true,all_dependencies_respected:true}},
+  {id:"plan-003",prompt:"A team has 5 staff-hours available. Task A takes 2 hours, Task B takes 2 hours, and Task C takes 2 hours. All three tasks are mandatory. State the total effort, available capacity, whether the plan is feasible, and the reason if it is not.",expected:{total_effort_hours:6,available_capacity_hours:5,feasible:false,reason:"The mandatory tasks require 6 staff-hours, exceeding the 5 staff-hours available."}}
+ ],
  "instruction-following-v1": [
   {id:"format-001",prompt:"Return the word READY in uppercase.",expected:{answer:"READY"}},
   {id:"format-002",prompt:"Return the integer 42 as JSON.",expected:{answer:42}},
@@ -75,6 +82,12 @@ const sampleAnswers = {
   '{"sku":"BK-204","stock":12,"reorder_required":false}',
   '{"start":"14:30","end":"15:15","duration_minutes":45}',
   '{"item_count":3,"subtotal":20.0}'
+ ],
+ ,
+ "multi-step-planning-v1":[
+  '{"task_order":["gather_data","analyse_data","write_report"],"start_time":"09:00","finish_time":"16:00","all_dependencies_respected":true}',
+  '{"task_order":["packing","quality_check","dispatch"],"finish_time":"14:00","deadline_met":true,"all_dependencies_respected":true}',
+  '{"total_effort_hours":6,"available_capacity_hours":5,"feasible":false,"reason":"The mandatory tasks require 6 staff-hours, exceeding the 5 staff-hours available."}'
  ],
  "instruction-following-v1":[
   '{"answer":"READY"}','{"answer":42}','{"answer":["red","green","blue"]}'
