@@ -60,7 +60,6 @@ const suites = {
   {id:"validate-002",prompt:"A meeting is requested for 45 minutes starting at 14:30. Return its finish time and duration.",expected:{start:"14:30",end:"15:15",duration_minutes:45}},
   {id:"validate-003",prompt:"A receipt lists 2 items at EUR 8.50 each and 1 item at EUR 3.00. Return item count and total.",expected:{item_count:3,subtotal:20.0}}
  ],
- ,
  "multi-step-planning-v1": [
   {id:"plan-001",prompt:"Plan a report workflow. Gather data takes 2 hours and must happen first. Analyse data takes 3 hours and depends on gathering. Write report takes 2 hours and depends on analysis. Work starts at 09:00. Return the task order and finish time.",expected:{task_order:["gather_data","analyse_data","write_report"],start_time:"09:00",finish_time:"16:00",all_dependencies_respected:true}},
   {id:"plan-002",prompt:"A delivery must be dispatched by 15:00. Packing takes 90 minutes and must finish before dispatch. Quality check takes 30 minutes and must happen after packing but before dispatch. Work starts at 12:00. Return the task order, finish time and whether the deadline is met.",expected:{task_order:["packing","quality_check","dispatch"],finish_time:"14:00",deadline_met:true,all_dependencies_respected:true}},
@@ -83,7 +82,6 @@ const sampleAnswers = {
   '{"start":"14:30","end":"15:15","duration_minutes":45}',
   '{"item_count":3,"subtotal":20.0}'
  ],
- ,
  "multi-step-planning-v1":[
   '{"task_order":["gather_data","analyse_data","write_report"],"start_time":"09:00","finish_time":"16:00","all_dependencies_respected":true}',
   '{"task_order":["packing","quality_check","dispatch"],"finish_time":"14:00","deadline_met":true,"all_dependencies_respected":true}',
