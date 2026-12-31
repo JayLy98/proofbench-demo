@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProofBench private API test</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px;background:#101827;color:#f3f6fb}label{display:block;margin:18px 0 6px;font-weight:650}input,select,button{font:inherit;padding:12px;border-radius:8px;width:100%;box-sizing:border-box}input,select{background:#1b2940;color:white;border:1px solid #52647d}button{margin-top:20px;background:#83e2b6;color:#10251b;border:0;font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1b2940;padding:14px;border-radius:8px}small{color:#b8c5d8}
+</style>
+</head>
+<body>
+<h1>ProofBench API test</h1>
+<p>This temporary test page sends one sample evaluation directly to the ProofBench API. Your key is held only in this page's memory while the request runs; it is not saved or sent to ChatGPT.</p>
+<label for="key">Render API key</label>
+<input id="key" type="password" autocomplete="off" placeholder="Paste your copied API key here">
+<label for="benchmark">Benchmark</label>
+<select id="benchmark"><option value="instruction-following-v1">Instruction following (sample, 100%)</option><option value="json-extraction-v1">JSON extraction (sample, 100%)</option></select>
+<button id="run" type="button">Run authenticated test</button>
+<p id="status" aria-live="polite"></p><pre id="result">The result will appear here.</pre>
+<script>
+const samples={
+'instruction-following-v1':[
+{case_id:'format-001',output:{answer:'READY'}},
+{case_id:'format-002',output:{answer:42}},
+{case_id:'format-003',output:{answer:['red','green','blue']}}
+],
+'json-extraction-v1':[
+{case_id:'extract-001',output:{order_id:'A1042',quantity:3,item:'blue mugs',total:27.5}},
+{case_id:'extract-002',output:{invoice_id:'INV-88',quantity:2,unit_price:4.2}},
+{case_id:'extract-003',output:{ticket_id:'T-501',priority:'high',assignee:'Mira'}}
+]};
+document.getElementById('run').addEventListener('click',async()=>{
+ const key=document.getElementById('key').value.trim();const status=document.getElementById('status');const out=document.getElementById('result');
+ if(!key){status.textContent='Enter the API key first.';return;}
+ status.textContent='Sending request… the free service may need time to wake up.';out.textContent='';
+ try{
+  const benchmark_id=document.getElementById('benchmark').value;
+  const response=await fetch('https://proofbench-api.onrender.com/v1/evaluate',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({benchmark_id,scoring_mode:'strict',submissions:samples[benchmark_id]})});
+  const data=await response.json();
+  status.textContent='HTTP '+response.status+(response.ok?' — request accepted':' — request rejected');
+  out.textContent=JSON.stringify(data,null,2);
+ }catch(e){status.textContent='Request failed: '+e.message;out.textContent='If this is a CORS/network error, tell me the exact message.';}
+});
+</script>
+</body></html>
